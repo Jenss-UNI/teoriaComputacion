@@ -1,0 +1,834 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analizadores — Teoría de Computación PC2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0c10;
+  --bg2: #111418;
+  --bg3: #181c22;
+  --bg4: #1e242c;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #e8eaf0;
+  --text2: #8891a4;
+  --text3: #535e6e;
+  --accent: #22d3a0;
+  --accent2: #16a77e;
+  --accent-dim: rgba(34,211,160,0.12);
+  --accent-glow: rgba(34,211,160,0.25);
+  --blue: #60a5fa;
+  --blue-dim: rgba(96,165,250,0.12);
+  --amber: #fbbf24;
+  --amber-dim: rgba(251,191,36,0.12);
+  --red: #f87171;
+  --red-dim: rgba(248,113,113,0.12);
+  --purple: #a78bfa;
+  --purple-dim: rgba(167,139,250,0.12);
+  --coral: #fb7185;
+  --coral-dim: rgba(251,113,133,0.12);
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Sora', sans-serif;
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Noise overlay ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Layout ── */
+.wrapper { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 0 24px 80px; }
+
+/* ── Header ── */
+header {
+  padding: 52px 0 40px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 48px;
+}
+.header-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  color: var(--accent); letter-spacing: 0.1em;
+  background: var(--accent-dim); border: 1px solid rgba(34,211,160,0.2);
+  padding: 4px 12px; border-radius: 20px; margin-bottom: 20px;
+}
+.header-badge::before { content: '●'; font-size: 8px; animation: blink 2s ease infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+header h1 {
+  font-size: clamp(28px, 5vw, 44px); font-weight: 700; line-height: 1.15;
+  letter-spacing: -0.03em; color: #fff;
+}
+header h1 span { color: var(--accent); }
+header p { margin-top: 12px; font-size: 15px; color: var(--text2); max-width: 520px; line-height: 1.7; font-weight: 300; }
+
+/* ── Nav tabs ── */
+.nav-tabs {
+  display: flex; gap: 4px; flex-wrap: wrap;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 6px;
+  margin-bottom: 40px;
+}
+.nav-tab {
+  flex: 1; min-width: 160px; padding: 10px 16px;
+  border: none; border-radius: var(--radius); cursor: pointer;
+  font-family: var(--sans); font-size: 13px; font-weight: 500;
+  color: var(--text2); background: transparent;
+  transition: all 0.2s ease; display: flex; align-items: center; gap: 8px;
+  justify-content: center; white-space: nowrap;
+}
+.nav-tab:hover { color: var(--text); background: var(--bg4); }
+.nav-tab.active {
+  background: var(--accent); color: #000; font-weight: 600;
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+.nav-tab .tab-icon { font-size: 16px; }
+
+/* ── Panel ── */
+.panel { display: none; animation: fadeIn 0.25s ease; }
+.panel.active { display: block; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }
+
+/* ── Section concept card ── */
+.concept-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 24px 28px;
+  margin-bottom: 28px; position: relative; overflow: hidden;
+}
+.concept-card::before {
+  content: ''; position: absolute; top: 0; left: 0;
+  width: 3px; height: 100%; background: var(--accent);
+  border-radius: 2px 0 0 2px;
+}
+.concept-card.blue::before { background: var(--blue); }
+.concept-card.amber::before { background: var(--amber); }
+.concept-card.purple::before { background: var(--purple); }
+.concept-card.coral::before { background: var(--coral); }
+.concept-title {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.1em;
+  color: var(--accent); text-transform: uppercase; margin-bottom: 10px;
+  font-family: var(--mono);
+}
+.concept-card.blue .concept-title { color: var(--blue); }
+.concept-card.amber .concept-title { color: var(--amber); }
+.concept-card.purple .concept-title { color: var(--purple); }
+.concept-card.coral .concept-title { color: var(--coral); }
+.concept-text { font-size: 14px; color: var(--text2); line-height: 1.75; font-weight: 300; }
+.concept-text strong { color: var(--text); font-weight: 500; }
+
+/* ── Case badge ── */
+.case-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.08em; padding: 3px 10px; border-radius: 20px;
+  margin-bottom: 14px;
+}
+.case-badge.green { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(34,211,160,0.25); }
+.case-badge.blue { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(96,165,250,0.25); }
+.case-badge.amber { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(251,191,36,0.25); }
+.case-badge.purple { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(167,139,250,0.25); }
+
+/* ── Interactive area ── */
+.interactive-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+}
+@media (max-width: 660px) { .interactive-grid { grid-template-columns: 1fr; } }
+
+.input-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 22px;
+}
+.input-card label {
+  display: block; font-family: var(--mono); font-size: 11px;
+  font-weight: 500; color: var(--text2); letter-spacing: 0.08em;
+  text-transform: uppercase; margin-bottom: 10px;
+}
+.input-card input, .input-card textarea {
+  width: 100%; background: var(--bg3);
+  border: 1px solid var(--border2); border-radius: var(--radius);
+  color: var(--text); font-family: var(--mono); font-size: 13px;
+  padding: 10px 14px; outline: none; resize: vertical;
+  transition: border-color 0.2s;
+}
+.input-card input { height: 42px; resize: none; }
+.input-card textarea { min-height: 80px; }
+.input-card input:focus, .input-card textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.input-card input.blue:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-dim); }
+.grammar-note {
+  margin-top: 8px; font-family: var(--mono); font-size: 11px;
+  color: var(--text3); line-height: 1.7;
+}
+
+.run-btn {
+  width: 100%; margin-top: 14px; padding: 11px 20px;
+  background: var(--accent); border: none; border-radius: var(--radius);
+  color: #000; font-family: var(--sans); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.run-btn:hover { background: #1fc896; box-shadow: 0 0 20px var(--accent-glow); }
+.run-btn:active { transform: scale(0.98); }
+.run-btn.blue { background: var(--blue); }
+.run-btn.blue:hover { background: #93c5fd; box-shadow: 0 0 20px rgba(96,165,250,0.3); }
+.run-btn.amber { background: var(--amber); }
+.run-btn.amber:hover { background: #fcd34d; box-shadow: 0 0 20px rgba(251,191,36,0.3); }
+.run-btn.purple { background: var(--purple); }
+.run-btn.purple:hover { background: #c4b5fd; box-shadow: 0 0 20px rgba(167,139,250,0.3); }
+
+/* ── Result card ── */
+.result-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 22px;
+}
+.result-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
+}
+.result-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--text3);
+  flex-shrink: 0;
+}
+.result-dot.ok { background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+.result-dot.err { background: var(--red); }
+.result-label { font-family: var(--mono); font-size: 11px; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; }
+
+.placeholder-text { font-family: var(--mono); font-size: 12px; color: var(--text3); }
+
+/* ── Token grid ── */
+.token-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+.token-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 20px;
+  font-family: var(--mono); font-size: 12px; font-weight: 500;
+  border: 1px solid transparent;
+}
+.tc-kw { background: var(--purple-dim); color: var(--purple); border-color: rgba(167,139,250,0.25); }
+.tc-id { background: var(--accent-dim); color: var(--accent); border-color: rgba(34,211,160,0.25); }
+.tc-lit { background: var(--amber-dim); color: var(--amber); border-color: rgba(251,191,36,0.25); }
+.tc-op { background: var(--coral-dim); color: var(--coral); border-color: rgba(251,113,133,0.25); }
+.tc-del { background: rgba(255,255,255,0.05); color: var(--text2); border-color: var(--border2); }
+.tc-unk { background: var(--red-dim); color: var(--red); border-color: rgba(248,113,113,0.25); }
+.tc-tag { font-size: 9px; opacity: 0.7; font-family: var(--sans); font-weight: 400; }
+
+/* ── Token table ── */
+.tok-table {
+  width: 100%; border-collapse: collapse; margin-top: 16px;
+  font-family: var(--mono); font-size: 12px;
+}
+.tok-table th {
+  text-align: left; padding: 6px 10px; color: var(--text3);
+  font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+.tok-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); }
+.tok-table tr:last-child td { border-bottom: none; }
+
+/* ── Tree ── */
+.tree-pre {
+  font-family: var(--mono); font-size: 12px; line-height: 1.9;
+  color: var(--text); white-space: pre; overflow-x: auto;
+}
+.tree-pre .nd { color: var(--blue); }
+.tree-pre .lf { color: var(--accent); }
+.tree-pre .er { color: var(--red); }
+.tree-pre .ok-text { color: var(--accent); font-weight: 700; }
+
+/* ── Steps ── */
+.step-list { display: flex; flex-direction: column; gap: 8px; }
+.step-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 14px; border-radius: var(--radius);
+  background: var(--bg3); border: 1px solid var(--border);
+}
+.step-num {
+  min-width: 22px; height: 22px; border-radius: 50%;
+  background: var(--bg4); border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 10px; color: var(--text2);
+  flex-shrink: 0; margin-top: 1px;
+}
+.step-item.step-ok { border-color: rgba(34,211,160,0.25); }
+.step-item.step-ok .step-num { background: var(--accent-dim); border-color: rgba(34,211,160,0.4); color: var(--accent); }
+.step-item.step-err { border-color: rgba(248,113,113,0.25); }
+.step-item.step-err .step-num { background: var(--red-dim); border-color: rgba(248,113,113,0.4); color: var(--red); }
+.step-text { font-size: 13px; color: var(--text); line-height: 1.5; }
+.step-sub { font-family: var(--mono); font-size: 11px; color: var(--text2); margin-top: 3px; }
+
+/* ── Verdict ── */
+.verdict {
+  margin-top: 16px; padding: 14px 18px; border-radius: var(--radius);
+  font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px;
+}
+.verdict.ok { background: var(--accent-dim); border: 1px solid rgba(34,211,160,0.3); color: var(--accent); }
+.verdict.err { background: var(--red-dim); border: 1px solid rgba(248,113,113,0.3); color: var(--red); }
+
+/* ── Email specific ── */
+.email-parts { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.email-part {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 12px; border-radius: 8px;
+  background: var(--bg3); border: 1px solid var(--border);
+  font-size: 12px;
+}
+.email-part .ep-label { font-family: var(--mono); font-size: 10px; color: var(--text3); min-width: 90px; padding-top: 1px; letter-spacing: 0.05em; }
+.email-part .ep-val { font-family: var(--mono); color: var(--text); flex: 1; word-break: break-all; }
+.email-part.ok-part { border-color: rgba(34,211,160,0.2); }
+.email-part.err-part { border-color: rgba(248,113,113,0.2); }
+.ok-icon { color: var(--accent); }
+.err-icon { color: var(--red); }
+
+/* ── Gramática display ── */
+.grammar-block {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px; margin-top: 10px;
+}
+.grammar-block .rule { font-family: var(--mono); font-size: 12px; line-height: 2; color: var(--text2); }
+.grammar-block .rule .sym { color: var(--blue); }
+.grammar-block .rule .arr { color: var(--text3); }
+.grammar-block .rule .ter { color: var(--amber); }
+
+/* ── Math validator ── */
+.derivation-chain { font-family: var(--mono); font-size: 12px; color: var(--text2); line-height: 2.2; }
+.derivation-chain .sym { color: var(--purple); }
+.derivation-chain .arrow { color: var(--text3); }
+.derivation-chain .ter-h { color: var(--amber); }
+
+/* ── Wide panels ── */
+.wide-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+
+/* ── Loading ── */
+.loading { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+.loading-dots span {
+  display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--accent); animation: loadDot 1.2s ease infinite;
+}
+.loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes loadDot { 0%,60%,100%{transform:scale(0.7);opacity:0.4} 30%{transform:scale(1);opacity:1} }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="header-badge">UTP · Teoría de Computación</div>
+    <h1>Análisis <span>Computacional</span><br>Interactivo</h1>
+    <p>Se realiza un análisis computacional interactivo para la presentacion de los ejemplos de cada tema expuesto.</p>
+  </header>
+
+  <nav class="nav-tabs" role="tablist">
+    <button class="nav-tab active" onclick="switchTab('lexico')" role="tab">
+       Lexicográfico
+    </button>
+    <button class="nav-tab" onclick="switchTab('sintactico')" role="tab">
+       Sintáctico
+    </button>
+    <button class="nav-tab" onclick="switchTab('descendente')" role="tab">
+       Desc. Descendente
+    </button>
+    <button class="nav-tab" onclick="switchTab('automatizado')" role="tab">
+       Automatizado
+    </button>
+  </nav>
+
+  <div class="panel active" id="panel-lexico">
+    <div class="concept-card" style="margin-bottom:24px; background:var(--bg3);">
+      <div class="case-badge green">📋 CASO PRÁCTICO</div>
+      <div class="concept-text">Se analizará léxicamente una sentencia de código (Java, C o expresión matemática) identificando cada token con su categoría, lexema correspondiente y detectando errores lexicos.</div>
+    </div>
+
+    <div class="interactive-grid">
+      <div class="input-card">
+        <label>Ingresa código fuente</label>
+        <textarea id="input-lexico" placeholder="int x = 42 + y * 3;">int x = 42 + y * 3;</textarea>
+        <button class="run-btn" onclick="runLexico()">▶ Ejecutar análisis léxico</button>
+      </div>
+      <div class="result-card">
+        <div class="result-header">
+          <span class="result-dot" id="dot-lexico"></span>
+          <span class="result-label">Tokens identificados</span>
+        </div>
+        <div id="result-lexico"><p class="placeholder-text">// Resultado aquí...</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-sintactico">
+    <div class="concept-card" style="margin-bottom:24px; background:var(--bg3);">
+      <div class="case-badge blue">📋 CASO PRÁCTICO</div>
+      <div class="concept-text">Se construirá el árbol sintáctico de una expresión aritmética, mostrando la jerarquía de operadores según precedencia (*, / antes que +, -).</div>
+    </div>
+
+    <div class="interactive-grid">
+      <div class="input-card">
+        <label>Expresión aritmética</label>
+        <input type="text" id="input-sintactico" value="3 + 5 * (2 - 1)" placeholder="ej: 3 + 5 * (2 - 1)" class="blue">
+        <div class="grammar-note">
+          Gramática LL:<br>
+          E → T E'  &nbsp;|&nbsp;  E' → + T E' | ε<br>
+          T → F T'  &nbsp;|&nbsp;  T' → * F T' | ε<br>
+          F → ( E ) | número | id
+        </div>
+        <button class="run-btn blue" onclick="runSintactico()">▶ Construir árbol</button>
+      </div>
+      <div class="result-card">
+        <div class="result-header">
+          <span class="result-dot" id="dot-sint"></span>
+          <span class="result-label">Árbol de derivación</span>
+        </div>
+        <div id="result-sint"><p class="placeholder-text">// Árbol aquí...</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-descendente">
+    <div class="concept-card" style="margin-bottom:24px; background:var(--bg3);">
+      <div class="case-badge amber">📋 CASO PRÁCTICO</div>
+      <div class="concept-text">
+        Se evaluará si una cadena matemática es válida usando una gramática libre de contexto <strong>sin recursión izquierda</strong>.<br><br>
+        <strong>Gramática original (con recursión izquierda ❌):</strong><br>
+        <span style="font-family:var(--mono); font-size:12px; color:var(--red);">E → E + T | E - T | T</span><br><br>
+        <strong>Gramática factorizada (sin recursión ✅):</strong><br>
+        <span style="font-family:var(--mono); font-size:12px; color:var(--amber);">E → T E' &nbsp;|&nbsp; E' → + T E' | - T E' | ε<br>T → F T' &nbsp;|&nbsp; T' → * F T' | / F T' | ε<br>F → ( E ) | num</span>
+      </div>
+    </div>
+
+    <div class="interactive-grid">
+      <div class="input-card">
+        <label>Cadena matemática</label>
+        <input type="text" id="input-desc" value="3 + 5 * 2" placeholder="ej: 3 + 5 * 2  ó  (1 + 2) * 3">
+        <div class="grammar-note">
+          Ingresa expresiones con: números enteros,<br>
+          operadores + - * / y paréntesis ( )
+        </div>
+        <button class="run-btn amber" onclick="runDescendente()">▶ Análisis descendente</button>
+      </div>
+      <div class="result-card">
+        <div class="result-header">
+          <span class="result-dot" id="dot-desc"></span>
+          <span class="result-label">Pasos de derivación</span>
+        </div>
+        <div id="result-desc"><p class="placeholder-text">// Derivación aquí...</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-automatizado">
+    <div class="concept-card" style="margin-bottom:24px; background:var(--bg3);">
+      <div class="case-badge purple">📋 CASO PRÁCTICO</div>
+      <div class="concept-text">
+        Se evaluará automáticamente si un <strong>correo electrónico</strong> cumple una estructura válida. El sistema contrastará la cadena ingresada contra un motor de <strong>Expresiones Regulares (Regex)</strong> que funciona como un autómata equivalente a nuestra gramática formal (EBNF).
+      </div>
+    </div>
+
+    <div class="grammar-block" style="margin-bottom:24px;">
+      <div style="font-family:var(--mono); font-size:10px; color:var(--text3); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:8px;">Gramática Formal (Notación EBNF)</div>
+      <div class="rule"><span class="sym">email</span>   <span class="arr">→</span>  <span class="sym">usuario</span> <span class="ter">"@"</span> <span class="sym">dominio</span></div>
+      <div class="rule"><span class="sym">dominio</span> <span class="arr">→</span>  <span class="sym">sld</span> <span class="ter">"."</span> <span class="sym">tld</span></div>
+      <div class="rule"><span class="sym">usuario</span> <span class="arr">→</span>  <span class="sym">caracter</span> <span class="arr">{</span> <span class="sym">caracter</span> <span class="arr">}</span></div>
+      <div class="rule"><span class="sym">sld</span>     <span class="arr">→</span>  <span class="sym">alfa_num</span> <span class="arr">{</span> <span class="sym">alfa_num</span> <span class="ter">|</span> <span class="ter">"-"</span> <span class="arr">}</span></div>
+      <div class="rule"><span class="sym">tld</span>     <span class="arr">→</span>  <span class="sym">letra</span> <span class="arr">{</span> <span class="sym">letra</span> <span class="arr">}</span></div>
+      <div style="font-family:var(--mono); font-size:10px; color:var(--text3); margin-top:8px;">* { x } indica cero o más repeticiones de x. "sld" = Second-Level Domain.</div>
+    </div>
+
+    <div class="interactive-grid">
+      <div class="input-card">
+        <label>Correo electrónico</label>
+        <input type="text" id="input-email" value="usuario@dominio.com" placeholder="usuario@dominio.com">
+        <div class="grammar-note" style="color:var(--purple); opacity:0.8;">
+          Regla: ^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$
+        </div>
+        <button class="run-btn purple" onclick="runAutomatizado()">▶ Validar estructura</button>
+      </div>
+      <div class="result-card">
+        <div class="result-header">
+          <span class="result-dot" id="dot-auto"></span>
+          <span class="result-label">Resultado del análisis</span>
+        </div>
+        <div id="result-auto"><p class="placeholder-text">// Análisis aquí...</p></div>
+      </div>
+    </div>
+  </div>
+
+</div><script>
+// ── Tab switching ──────────────────────────────────────
+function switchTab(id) {
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelector('[onclick="switchTab(\''+id+'\')"]').classList.add('active');
+  document.getElementById('panel-'+id).classList.add('active');
+}
+
+// ── Helpers ──────────────────────────────────────────
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ════════════════════════════════════════════════════
+//  PANEL 1 – ANÁLISIS LÉXICO
+// ════════════════════════════════════════════════════
+const KEYWORDS = new Set(['int','float','double','char','bool','string','if','else','while','for','do','return','void','class','public','private','protected','static','final','import','package','new','true','false','null','let','const','var','function','def','print','println','printf','scanf','include','struct','typedef','enum','switch','case','break','continue','try','catch','throw','extends','implements','abstract','interface','super','this']);
+
+function tokenize(code) {
+  const tokens = [];
+  let i = 0;
+  while (i < code.length) {
+    if (/[ \t\r\n]/.test(code[i])) { i++; continue; }
+    // Comment
+    if (code[i]==='/' && code[i+1]==='/') { while(i<code.length && code[i]!=='\n') i++; continue; }
+    if (code[i]==='/' && code[i+1]==='*') {
+      i+=2; while(i<code.length && !(code[i-1]==='*' && code[i]==='/')) i++; i++; continue;
+    }
+    // String literal
+    if (code[i]==='"' || code[i]==="'") {
+      const q=code[i]; let s=q; i++;
+      while(i<code.length && code[i]!==q) { if(code[i]==='\\') s+=code[i++]; s+=code[i++]; }
+      s+=q; i++;
+      tokens.push({type:'LITERAL',value:s}); continue;
+    }
+    // Number
+    if (/[0-9]/.test(code[i]) || (code[i]==='.' && /[0-9]/.test(code[i+1]))) {
+      let n='';
+      while(i<code.length && /[0-9._xXbBfFlL]/.test(code[i])) n+=code[i++];
+      tokens.push({type:'LITERAL',value:n}); continue;
+    }
+    // Identifier / keyword
+    if (/[a-zA-Z_$]/.test(code[i])) {
+      let w='';
+      while(i<code.length && /[a-zA-Z0-9_$]/.test(code[i])) w+=code[i++];
+      tokens.push({type:KEYWORDS.has(w)?'KEYWORD':'IDENTIFIER',value:w}); continue;
+    }
+    // 2-char operators (Eliminado '=>')
+    const op2=['==','!=','<=','>=','&&','||','++','--','+=','-=','*=','/=','%=','->','::','<<','>>'];
+    const two=code.slice(i,i+2);
+    if(op2.includes(two)) { tokens.push({type:'OPERATOR',value:two}); i+=2; continue; }
+    
+    // 1-char operators (Se mantienen igual, todos aplican en Java y C)
+    if('+-*/%=<>!&|^~'.includes(code[i])) { tokens.push({type:'OPERATOR',value:code[i]}); i++; continue; }
+    
+    // Delimiters (Se mantienen igual, cubren preprocesador de C y anotaciones de Java)
+    if(';,.:()[]{}#@'.includes(code[i])) { tokens.push({type:'DELIMITER',value:code[i]}); i++; continue; }
+    
+    tokens.push({type:'UNKNOWN',value:code[i]}); i++;
+  }
+  return tokens;
+}
+
+function runLexico() {
+  const code = document.getElementById('input-lexico').value.trim();
+  if (!code) return;
+  const tokens = tokenize(code);
+  const map = {
+    KEYWORD:{cls:'tc-kw',label:'reservada'},
+    IDENTIFIER:{cls:'tc-id',label:'identificador'},
+    LITERAL:{cls:'tc-lit',label:'literal'},
+    OPERATOR:{cls:'tc-op',label:'operador'},
+    DELIMITER:{cls:'tc-del',label:'delimitador'},
+    UNKNOWN:{cls:'tc-unk',label:'error léxico'}
+  };
+  const hasUnk = tokens.some(t=>t.type==='UNKNOWN');
+  document.getElementById('dot-lexico').className = 'result-dot ' + (hasUnk?'err':'ok');
+
+  let html = '<div style="margin-bottom:14px;font-size:12px;color:var(--text2);">'
+    + tokens.length + ' token(s) encontrado(s) <span style="color:var(--text3);">— '
+    + [...new Set(tokens.map(t=>t.type))].length + ' categorías</span></div>';
+
+  html += '<div class="token-grid">';
+  tokens.forEach(t => {
+    const {cls,label} = map[t.type];
+    html += '<span class="token-chip '+cls+'"><code>'+esc(t.value)+'</code><span class="tc-tag">'+label+'</span></span>';
+  });
+  html += '</div>';
+
+  html += '<table class="tok-table" style="margin-top:18px;">';
+  html += '<tr><th>#</th><th>Lexema</th><th>Tipo</th></tr>';
+  tokens.forEach((t,i) => {
+    const {cls,label} = map[t.type];
+    html += '<tr><td style="color:var(--text3);">'+(i+1)+'</td>'
+      +'<td><code>'+esc(t.value)+'</code></td>'
+      +'<td><span class="token-chip '+cls+'" style="font-size:11px;">'+label+'</span></td></tr>';
+  });
+  html += '</table>';
+
+  document.getElementById('result-lexico').innerHTML = html;
+}
+
+// ════════════════════════════════════════════════════
+//  PANEL 2 – ÁRBOL SINTÁCTICO
+// ════════════════════════════════════════════════════
+let pTok, pIdx;
+function runSintactico() {
+  const src = document.getElementById('input-sintactico').value.trim();
+  if (!src) return;
+  try {
+    pTok = src.match(/\d+(\.\d+)?|[a-zA-Z_]\w*|[+\-*\/()]|\S/g) || [];
+    pIdx = 0;
+    const tree = parseE();
+    if (pIdx < pTok.length) throw new Error('Token inesperado: ' + pTok[pIdx]);
+    const val = evalNode(tree);
+    document.getElementById('dot-sint').className = 'result-dot ok';
+    let html = '<pre class="tree-pre">'+renderNode(tree,'',true)+'</pre>';
+    html += '<div class="verdict ok">✓ Expresión válida &nbsp;·&nbsp; Resultado: <strong>'+val+'</strong></div>';
+    document.getElementById('result-sint').innerHTML = html;
+  } catch(e) {
+    document.getElementById('dot-sint').className = 'result-dot err';
+    document.getElementById('result-sint').innerHTML =
+      '<div class="verdict err">✗ Error sintáctico: ' + esc(e.message) + '</div>';
+  }
+}
+function peek() { return pTok[pIdx]; }
+function consume(v) {
+  if (peek()!==v) throw new Error('Se esperaba "'+v+'" pero se encontró "'+(peek()||'EOF')+'"');
+  return pTok[pIdx++];
+}
+function parseE() {
+  let left = parseT();
+  while (peek()==='+' || peek()==='-') {
+    const op = pTok[pIdx++];
+    left = {type:'bin',op,left,right:parseT()};
+  }
+  return left;
+}
+function parseT() {
+  let left = parseF();
+  while (peek()==='*' || peek()==='/') {
+    const op = pTok[pIdx++];
+    left = {type:'bin',op,left,right:parseF()};
+  }
+  return left;
+}
+function parseF() {
+  if (!peek()) throw new Error('Expresión incompleta');
+  if (peek()==='(') {
+    pIdx++;
+    const e = parseE();
+    consume(')');
+    return {type:'paren',child:e};
+  }
+  if (/^\d/.test(peek())) return {type:'num',val:parseFloat(pTok[pIdx++])};
+  if (/^[a-zA-Z_]/.test(peek())) return {type:'id',val:pTok[pIdx++]};
+  throw new Error('Token inesperado: '+peek());
+}
+function renderNode(n, pre, last) {
+  const conn = last ? '└── ' : '├── ';
+  const cont = last ? '    ' : '│   ';
+  if (n.type==='num') return pre+conn+'<span class="lf">NUM('+n.val+')</span>\n';
+  if (n.type==='id')  return pre+conn+'<span class="lf">ID('+esc(n.val)+')</span>\n';
+  if (n.type==='paren') return pre+conn+'<span class="nd">PAREN</span>\n'+renderNode(n.child,pre+cont,true);
+  let s = pre+conn+'<span class="nd">EXPR['+esc(n.op)+']</span>\n';
+  s += renderNode(n.left, pre+cont, false);
+  s += renderNode(n.right, pre+cont, true);
+  return s;
+}
+function evalNode(n) {
+  if (n.type==='num') return n.val;
+  if (n.type==='id') return n.val;
+  if (n.type==='paren') return evalNode(n.child);
+  const l=evalNode(n.left), r=evalNode(n.right);
+  if(typeof l==='number' && typeof r==='number') {
+    if(n.op==='+') return Math.round((l+r)*1000)/1000;
+    if(n.op==='-') return Math.round((l-r)*1000)/1000;
+    if(n.op==='*') return Math.round((l*r)*1000)/1000;
+    if(n.op==='/' && r!==0) return Math.round((l/r)*1000)/1000;
+    if(n.op==='/') throw new Error('División por cero');
+  }
+  return '('+l+n.op+r+')';
+}
+
+// ════════════════════════════════════════════════════
+//  PANEL 3 – ANÁLISIS DESCENDENTE (sin recursión izq.)
+// ════════════════════════════════════════════════════
+function runDescendente() {
+  const src = document.getElementById('input-desc').value.trim();
+  if (!src) return;
+  const steps = [];
+  let accepted = false;
+  try {
+    pTok = src.match(/\d+(\.\d+)?|[+\-*\/()]|\S/g) || [];
+    pIdx = 0;
+    steps.push({txt:'Inicio del análisis descendente', sub:'Gramática LL sin recursión izquierda', ok:null});
+    steps.push({txt:'Símbolo inicial: E', sub:'Aplicar producción E → T E\'', ok:null});
+    const tree = descE(steps);
+    if (pIdx < pTok.length) throw new Error('Token inesperado al final: '+pTok[pIdx]);
+    const val = evalNode(tree);
+    steps.push({txt:'✓ Cadena consumida completamente', sub:'Todos los tokens fueron reconocidos', ok:true});
+    steps.push({txt:'Resultado de la evaluación: '+val, sub:'Expresión matemáticamente válida', ok:true});
+    accepted = true;
+  } catch(e) {
+    steps.push({txt:'✗ Error: '+e.message, sub:'Cadena rechazada por la gramática', ok:false});
+  }
+  document.getElementById('dot-desc').className = 'result-dot '+(accepted?'ok':'err');
+
+  let html = '<div class="step-list">';
+  steps.forEach((s,i) => {
+    const cls = s.ok===true?'step-ok':s.ok===false?'step-err':'';
+    html += '<div class="step-item '+cls+'">'
+      +'<span class="step-num">'+(i+1)+'</span>'
+      +'<div><div class="step-text">'+esc(s.txt)+'</div>'
+      +(s.sub?'<div class="step-sub">'+esc(s.sub)+'</div>':'')
+      +'</div></div>';
+  });
+  html += '</div>';
+  html += '<div class="verdict '+(accepted?'ok':'err')+'">'
+    +(accepted?'✓ Cadena aceptada — expresión matemáticamente válida':'✗ Cadena rechazada — error sintáctico')
+    +'</div>';
+  document.getElementById('result-desc').innerHTML = html;
+}
+
+function descE(steps) {
+  steps.push({txt:'Expandir E → T E\'', sub:'Llamando a T...', ok:null});
+  let node = descT(steps);
+  node = descEprime(node, steps);
+  return node;
+}
+function descEprime(left, steps) {
+  if (peek()==='+' || peek()==='-') {
+    const op = pTok[pIdx++];
+    steps.push({txt:'Aplicar E\' → '+op+' T E\'', sub:'Consumir "'+op+'" → llamar T', ok:null});
+    const right = descT(steps);
+    const node = {type:'bin',op,left,right};
+    return descEprime(node, steps);
+  }
+  steps.push({txt:'Aplicar E\' → ε', sub:'No hay + ni -, derivar a vacío', ok:null});
+  return left;
+}
+function descT(steps) {
+  steps.push({txt:'Expandir T → F T\'', sub:'Llamando a F...', ok:null});
+  let node = descF(steps);
+  return descTprime(node, steps);
+}
+function descTprime(left, steps) {
+  if (peek()==='*' || peek()==='/') {
+    const op = pTok[pIdx++];
+    steps.push({txt:'Aplicar T\' → '+op+' F T\'', sub:'Consumir "'+op+'" → llamar F', ok:null});
+    const right = descF(steps);
+    const node = {type:'bin',op,left,right};
+    return descTprime(node, steps);
+  }
+  steps.push({txt:'Aplicar T\' → ε', sub:'No hay * ni /, derivar a vacío', ok:null});
+  return left;
+}
+function descF(steps) {
+  if (!peek()) throw new Error('Se esperaba un factor pero llegó fin de cadena');
+  if (peek()==='(') {
+    pIdx++;
+    steps.push({txt:'Aplicar F → ( E )', sub:'Consumir "(" → llamar E', ok:null});
+    const e = descE(steps);
+    if (peek()!==')') throw new Error('Se esperaba ")" pero se encontró: '+(peek()||'EOF'));
+    pIdx++;
+    steps.push({txt:'Consumir ")" ✓', sub:'Paréntesis cerrado correctamente', ok:true});
+    return {type:'paren',child:e};
+  }
+  if (/^\d/.test(peek())) {
+    const v = parseFloat(pTok[pIdx++]);
+    steps.push({txt:'Aplicar F → num: reconocer "'+v+'" ✓', sub:'Token tipo NÚMERO consumido', ok:true});
+    return {type:'num',val:v};
+  }
+  throw new Error('Token inesperado en F: "'+peek()+'"');
+}
+
+// ════════════════════════════════════════════════════
+//  PANEL 4 – ANÁLISIS AUTOMATIZADO (email) - MODIFICADO
+// ════════════════════════════════════════════════════
+function runAutomatizado() {
+  const email = document.getElementById('input-email').value.trim();
+  if (!email) return;
+
+  const fullRegex = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,6}$/;
+  const parts = email.split('@');
+
+  const checks = [];
+  const isValid = fullRegex.test(email);
+
+  // Check 1: tiene @
+  const hasAt = email.includes('@') && parts.length === 2;
+  checks.push({rule:'Símbolo "@" único', regex:'exactamente 1 "@"', val:email, ok:hasAt, note: hasAt?'Separador encontrado':'Falta "@" o hay más de uno'});
+
+  // Check 2: usuario
+  const user = parts[0] || '';
+  const userOk = /^[a-zA-Z0-9._%+\-]+$/.test(user) && user.length > 0;
+  checks.push({rule:'Usuario (parte izquierda)', regex:'[a-zA-Z0-9._%+-]+', val:user, ok:userOk, note:userOk?'Formato válido':'Caracteres inválidos o vacío'});
+
+  // Check 3: dominio (SLD)
+  const domain = parts[1] || '';
+  const dotIdx = domain.lastIndexOf('.');
+  const sld = dotIdx>0 ? domain.slice(0,dotIdx) : '';
+  const tld = dotIdx>0 ? domain.slice(dotIdx+1) : '';
+
+  const sldOk = /^[a-zA-Z0-9.\-]+$/.test(sld) && sld.length > 0;
+  checks.push({rule:'SLD (Dominio principal)', regex:'[a-zA-Z0-9.-]+', val:sld||'(vacío)', ok:sldOk, note:sldOk?'Formato válido':'Inválido o vacío'});
+
+  // Check 4: TLD
+  const tldOk = /^[a-zA-Z]{2,6}$/.test(tld);
+  checks.push({rule:'TLD (extensión final)', regex:'[a-zA-Z]{2,6}', val:tld||'(vacío)', ok:tldOk, note:tldOk?'Extensión válida ('+tld+')':'Extensión inválida (mín 2, máx 6 letras)'});
+
+  // Check 5: full
+  checks.push({rule:'Validación completa (regex)', regex:'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,6}$', val:email, ok:isValid, note:isValid?'Cumple todas las reglas gramaticales':'No cumple la expresión regular completa'});
+
+  document.getElementById('dot-auto').className = 'result-dot '+(isValid?'ok':'err');
+
+  let html = '<div style="margin-bottom:12px;font-family:var(--mono);font-size:12px;color:var(--text2);">Analizando: <span style="color:var(--purple);">'+esc(email)+'</span></div>';
+  html += '<div class="email-parts">';
+  checks.forEach(c => {
+    html += '<div class="email-part '+(c.ok?'ok-part':'err-part')+'">';
+    html += '<span style="font-size:16px;">'+(c.ok?'<span class="ok-icon">✓</span>':'<span class="err-icon">✗</span>')+'</span>';
+    html += '<div style="flex:1">';
+    html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">';
+    html += '<div><div class="ep-label">'+esc(c.rule)+'</div>';
+    html += '<div class="ep-val">'+esc(c.val)+'</div>';
+    html += '<div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:2px;">'+esc(c.regex)+'</div></div>';
+    html += '<div style="font-size:11px;color:'+(c.ok?'var(--accent)':'var(--red)')+';white-space:nowrap;padding-top:2px;">'+esc(c.note)+'</div>';
+    html += '</div></div></div>';
+  });
+  html += '</div>';
+  html += '<div class="verdict '+(isValid?'ok':'err')+'">'
+    +(isValid?'✓ Correo electrónico sintácticamente válido':'✗ Correo inválido — no cumple la gramática definida')
+    +'</div>';
+
+  document.getElementById('result-auto').innerHTML = html;
+}
+
+// ── Enter key shortcuts ──
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    const active = document.querySelector('.panel.active');
+    if (!active) return;
+    const id = active.id;
+    if (e.target.tagName === 'INPUT') {
+      if (id==='panel-sintactico') runSintactico();
+      else if (id==='panel-descendente') runDescendente();
+      else if (id==='panel-automatizado') runAutomatizado();
+    }
+  }
+});
+</script>
+</body>
+</html>
+
+```
